@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Base de conocimiento alumnos</title>
+    <!-- Required meta tags -->
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+
+    <!-- Bootstrap CSS v5.2.1 -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous" />
+
+    <script src="tau-prolog.js"></script>
+</head>
+
+<body>
+
+    <h4>Base de conocimiento para gestionar la seleccion de cursos</h4>
+    <div class="mt-5">
+        <label for="" class="form-label">El alumno</label>
+        <select id="alumno">
+            <option value="pablo">Pablo</option>
+            <option value="maria">Maria</option>
+            <option value="oscar">Oscar</option>
+            <option value="marcos">Marcos</option>
+            <option value="mario">Mario</option>
+            <option value="pedro">Pedro</option>
+        </select>
+    </div>
+
+
+    <div class="mt-2">
+        <label for="" class="form-label">Puede cargar</label>
+        <select id="materia">
+            <option value="calculo1">Calculo 1</option>
+            <option value="calculo2">Calculo 2</option>
+            <option value="fisica1">Fisica 1</option>
+            <option value="programacion1">Programacion 1</option>
+            <option value="programacion2">Programación 2</option>
+            <option value="estructura">Estructura de datos</option>
+        </select>
+
+        <input type="button" value="Consultar Base" id="btn_critico" onclick="consulta()">
+    </div>
+
+    <h3 id="respuesta"></h3>
+
+    <script id="habilidades.pl" type="text/prolog">
+        
+        curso(calculo1).
+        curso(calculo2).
+        curso(fisica1).
+        curso(programacion1).
+        curso(programacion2).
+        curso(estructura).
+
+        prerrequisito(calculo2, calculo1).
+        prerrequisito(fisica1, calculo1).
+        prerrequisito(programacion2, programacion1).
+        prerrequisito(estructura, programacion2).
+
+        aprobado(pablo, _):- fail. 
+
+        aprobado(maria, calculo1).
+        aprobado(maria, programacion1).
+
+        aprobado(oscar, programacion1).
+        aprobado(oscar, programacion2).
+        aprobado(oscar, calculo1).
+
+        aprobado(marcos, calculo1).
+        aprobado(marcos, calculo2).
+        aprobado(marcos, fisica1).
+
+        aprobado(mario, calculo1).
+        aprobado(mario, calculo2).
+        aprobado(mario, programacion1).
+        aprobado(mario, programacion2).
+        aprobado(mario, fisica1).
+
+       
+        aprobado(pedro, calculo1).
+        aprobado(pedro, programacion1).
+
+
+        % --- REGLAS ---
+
+        cumple_prerrequisitos(Alumno, Curso) :-
+            findall(Pre, prerrequisito(Curso, Pre), Prerrequisitos),
+            verificar_aprobados(Alumno, Prerrequisitos).
+
+        verificar_aprobados(_, []).
+
+        verificar_aprobados(Alumno, [Head|Tail]) :-
+            aprobado(Alumno, Head),
+            verificar_aprobados(Alumno, Tail).
+
+        puede_cargar(Alumno, Materia) :-
+            curso(Materia),                 
+            \+ aprobado(Alumno, Materia),   
+            cumple_prerrequisitos(Alumno, Materia). 
+    </script>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
+        integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r"
+        crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.min.js"
+        integrity="sha384-BBtl+eGJRgqQAUMxJ7pMwbEyER4l1g+O15P+16Ep7Q9Q+zqX6gSbd85u4mG4QzX+"
+        crossorigin="anonymous"></script>
+
+    <script>
+		function buscar(pregunta){
+			var session = pl.create();
+			var parser=session.consult("habilidades.pl");
+			var respuesta=false;
+			if (parser==true){
+				session.query(pregunta);
+				var callback = function( answer ) { 
+					let r=pl.format_answer( answer );
+					console.log( "respuesta: "+ r);
+					if(r.substring(0,4)=='true'){
+						respuesta=true;
+					}else{
+						respuesta=false;
+					}
+				};
+				session.answer(callback);
+			}else{
+				console.log("anazlizador: error "+parser);
+				respuesta=false;
+			}
+			return respuesta;
+		}
+		function consulta(){
+			var alumno=document.getElementById("alumno").value;
+			var materia=document.getElementById("materia").value;
+			if(alumno.length>0 && materia.length>0){
+				let pregunta="puede_cargar("+alumno+","+materia+")";
+				pregunta+='.';
+				console.log(pregunta);
+                r=respuesta=buscar(pregunta);
+                if (r){
+                    document.getElementById("respuesta").innerHTML=alumno+" SI puede cargar "+materia;
+                }else{
+                    document.getElementById("respuesta").innerHTML=alumno+" NO puede cargar "+materia;
+                }
+				
+			}else{
+				document.getElementById("respuesta").innerHTML="debe seleccionar un alumno y una materia";
+			}
+		}
+	</script>
+
+</body>
+
+</html>
